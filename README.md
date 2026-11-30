@@ -15,6 +15,7 @@ A small stock price dashboard built with Angular 22, used as a demo for agentic 
 - A watchlist table with the same figures in rows
 
 The range filter (1W to 1Y) and the selected stock drive everything on the page, and prices tick every two seconds.
+The theme follows the operating system until you choose light or dark in the header; your choice is saved in the browser.
 
 ## Run it locally
 

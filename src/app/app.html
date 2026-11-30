@@ -8,9 +8,19 @@
       <h1>Stock Portal</h1>
       <span class="pill">Simulated data</span>
     </div>
-    <div class="live">
-      <span class="live-dot" aria-hidden="true"></span>
-      Live · updated {{ updatedAt() }}
+    <div class="header-actions">
+      <div class="live">
+        <span class="live-dot" aria-hidden="true"></span>
+        Live · updated {{ updatedAt() }}
+      </div>
+      <button
+        class="theme-switch"
+        type="button"
+        [attr.aria-label]="isDark() ? 'Switch to light theme' : 'Switch to dark theme'"
+        (click)="switchTheme()"
+      >
+        {{ isDark() ? 'Light theme' : 'Dark theme' }}
+      </button>
     </div>
   </header>
 
