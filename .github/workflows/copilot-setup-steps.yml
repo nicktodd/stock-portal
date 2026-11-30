@@ -1,0 +1,29 @@
+name: Copilot setup steps
+
+# Prepares the environment the GitHub Copilot agent works in, before it starts
+# on an issue: the Node version this project needs, with dependencies installed.
+# Copilot only uses the copy of this file on the default branch.
+#
+# The triggers below are only here so a change to this file can be tested.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/copilot-setup-steps.yml
+
+jobs:
+  # Copilot looks for a job with exactly this name.
+  copilot-setup-steps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      # --ignore-scripts stops packages running their own code during install.
+      # The project builds and tests without those scripts.
+      - run: npm ci --ignore-scripts

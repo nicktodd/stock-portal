@@ -38,8 +38,19 @@ Then open http://localhost:4200. Run the unit tests with `npm test`.
 | `infra/stock-portal.yaml` | CloudFormation: private S3 bucket served by CloudFront, and the deploy role |
 | `scripts/deploy.sh` | Build, upload and refresh CloudFront |
 | `.github/workflows/deploy.yml` | Checks pull requests; deploys on merge to `main` |
+| `.github/copilot-instructions.md` | Conventions and build/test commands for GitHub Copilot |
+| `.github/workflows/copilot-setup-steps.yml` | Prepares the environment the Copilot agent works in |
 
 State is held in Angular signals and the app runs without zone.js.
+
+## Working with GitHub Copilot
+
+The repository is set up for the GitHub Copilot agent: assign an issue to Copilot and it opens a pull request.
+
+- `.github/copilot-instructions.md` gives it the project's conventions and the commands to build and test.
+- `.github/workflows/copilot-setup-steps.yml` gives it Node 22 with dependencies installed before it starts work.
+
+GitHub does not run workflows on Copilot's pull requests until someone clicks **Approve and run workflows**, so the "Build and test" check waits for that. Merging the pull request deploys it like any other.
 
 ## Deploy
 
