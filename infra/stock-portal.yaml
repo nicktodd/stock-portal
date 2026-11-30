@@ -1,7 +1,18 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
   Stock Portal demo - a private S3 bucket holding the built Angular site,
-  served over HTTPS by CloudFront using Origin Access Control.
+  served over HTTPS by CloudFront using Origin Access Control, plus a
+  deploy-only role that GitHub Actions uses to publish new builds.
+
+Parameters:
+  GitHubRepository:
+    Type: String
+    Default: nicktodd/stock-portal
+    Description: The owner/name of the GitHub repository allowed to deploy
+  DeployBranch:
+    Type: String
+    Default: main
+    Description: Only workflow runs on this branch may deploy
 
 Resources:
   SiteBucket:
@@ -81,7 +92,57 @@ Resources:
               StringEquals:
                 AWS:SourceArn: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}'
 
+  # GitHub Actions signs in as this role with a short-lived token, so no AWS
+  # keys are stored in GitHub. It relies on the account already having GitHub's
+  # OIDC identity provider (token.actions.githubusercontent.com).
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Description: Lets GitHub Actions publish the Stock Portal site
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Sub 'arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com'
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                # Only runs on the deploy branch of this one repository
+                token.actions.githubusercontent.com:sub: !Sub 'repo:${GitHubRepository}:ref:refs/heads/${DeployBranch}'
+      Policies:
+        - PolicyName: publish-site
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: ReadStackOutputs
+                Effect: Allow
+                Action: cloudformation:DescribeStacks
+                Resource: !Sub 'arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${AWS::StackName}/*'
+              - Sid: ListSiteBucket
+                Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt SiteBucket.Arn
+              - Sid: WriteSiteFiles
+                Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                  - s3:DeleteObject
+                Resource: !Sub '${SiteBucket.Arn}/*'
+              - Sid: RefreshCloudFront
+                Effect: Allow
+                Action:
+                  - cloudfront:CreateInvalidation
+                  - cloudfront:GetInvalidation
+                Resource: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}'
+
 Outputs:
+  DeployRoleArn:
+    Description: Role GitHub Actions assumes to deploy (store as the AWS_DEPLOY_ROLE_ARN secret)
+    Value: !GetAtt DeployRole.Arn
   BucketName:
     Description: Bucket the built site is uploaded to
     Value: !Ref SiteBucket

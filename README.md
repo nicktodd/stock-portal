@@ -35,8 +35,9 @@ Then open http://localhost:4200. Run the unit tests with `npm test`.
 | `src/app/charts/` | Line chart, bar chart and sparkline, drawn as SVG with no chart library |
 | `src/app/stock-tile.ts`, `watchlist.ts`, `delta.ts` | Tiles, table and the up/down change label |
 | `src/styles.css` | Colour tokens (light and dark) and shared chart styles |
-| `infra/stock-portal.yaml` | CloudFormation: private S3 bucket served by CloudFront |
+| `infra/stock-portal.yaml` | CloudFormation: private S3 bucket served by CloudFront, and the deploy role |
 | `scripts/deploy.sh` | Build, upload and refresh CloudFront |
+| `.github/workflows/deploy.yml` | Checks pull requests; deploys on merge to `main` |
 
 State is held in Angular signals and the app runs without zone.js.
 
@@ -44,13 +45,26 @@ State is held in Angular signals and the app runs without zone.js.
 
 The site is hosted in a private S3 bucket, served over HTTPS by CloudFront. The bucket is never public; only the CloudFront distribution can read it.
 
-Create the hosting once:
+### Automatic deploys
+
+Merging a pull request into `main` publishes the site. The workflow in `.github/workflows/deploy.yml`:
+
+1. builds and tests every pull request, so problems show up before merging
+2. on a push to `main`, runs the same checks and then deploys
+
+GitHub Actions signs in to AWS as a deploy-only role using a short-lived token, so no AWS keys are stored in GitHub. The role can only be used by runs on this repository's `main` branch, and can only upload to the site bucket and refresh the CloudFront distribution.
+
+### One-time setup
+
+Create the hosting and the deploy role (the AWS account needs GitHub's OIDC identity provider, `token.actions.githubusercontent.com`):
 
 ```bash
-aws cloudformation deploy --stack-name stock-portal-demo --template-file infra/stock-portal.yaml --region eu-west-1
+aws cloudformation deploy --stack-name stock-portal-demo --template-file infra/stock-portal.yaml --region eu-west-1 --capabilities CAPABILITY_IAM
 ```
 
-Publish the current code:
+Then store the stack's `DeployRoleArn` output as the `AWS_DEPLOY_ROLE_ARN` secret on the repository.
+
+### Deploying by hand
 
 ```bash
 npm run deploy
