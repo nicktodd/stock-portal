@@ -36,6 +36,113 @@ describe('App', () => {
   });
 });
 
+describe('theme switch', () => {
+  const originalMatchMedia = Object.getOwnPropertyDescriptor(window, 'matchMedia');
+  let systemDark: boolean;
+  let onChange: ((event: MediaQueryListEvent) => void) | undefined;
+
+  beforeEach(async () => {
+    localStorage.clear();
+    document.documentElement.removeAttribute('data-theme');
+    systemDark = false;
+    onChange = undefined;
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: () => ({
+        matches: systemDark,
+        addEventListener: (_type: string, listener: (event: MediaQueryListEvent) => void) => {
+          onChange = listener;
+        },
+        removeEventListener: () => {},
+      }),
+    });
+    await TestBed.configureTestingModule({ imports: [App] }).compileComponents();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+    document.documentElement.removeAttribute('data-theme');
+    if (originalMatchMedia) {
+      Object.defineProperty(window, 'matchMedia', originalMatchMedia);
+    } else {
+      Reflect.deleteProperty(window, 'matchMedia');
+    }
+  });
+
+  it('switches themes and saves the choice', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const button = fixture.nativeElement.querySelector('.theme-switch') as HTMLButtonElement;
+    expect(button.getAttribute('aria-label')).toBe('Switch to dark theme');
+    button.click();
+    await fixture.whenStable();
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    expect(localStorage.getItem('theme')).toBe('dark');
+    expect(button.getAttribute('aria-label')).toBe('Switch to light theme');
+    expect(button.textContent).toContain('Light theme');
+    button.click();
+    await fixture.whenStable();
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+    expect(localStorage.getItem('theme')).toBe('light');
+  });
+
+  it('restores a saved theme on a new page', async () => {
+    localStorage.setItem('theme', 'dark');
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    expect(fixture.nativeElement.querySelector('.theme-switch').getAttribute('aria-label')).toBe(
+      'Switch to light theme',
+    );
+  });
+
+  it('follows changes to the system preference until a theme is chosen', async () => {
+    systemDark = true;
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const button = fixture.nativeElement.querySelector('.theme-switch') as HTMLButtonElement;
+    expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
+    expect(button.getAttribute('aria-label')).toBe('Switch to light theme');
+    onChange?.({ matches: false } as MediaQueryListEvent);
+    await fixture.whenStable();
+    expect(button.getAttribute('aria-label')).toBe('Switch to dark theme');
+    button.click();
+    onChange?.({ matches: false } as MediaQueryListEvent);
+    await fixture.whenStable();
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    expect(button.getAttribute('aria-label')).toBe('Switch to light theme');
+  });
+
+  it('falls back to the system when storage cannot be read and still switches if saving fails', async () => {
+    systemDark = true;
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('Storage unavailable');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('Storage unavailable');
+    });
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const button = fixture.nativeElement.querySelector('.theme-switch') as HTMLButtonElement;
+    expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
+    expect(button.getAttribute('aria-label')).toBe('Switch to light theme');
+    button.click();
+    await fixture.whenStable();
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+  });
+
+  it('ignores invalid saved themes', async () => {
+    localStorage.setItem('theme', 'invalid');
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
+    expect(fixture.nativeElement.querySelector('.theme-switch').getAttribute('aria-label')).toBe(
+      'Switch to dark theme',
+    );
+  });
+});
+
 describe('market data', () => {
   const stocks = buildStocks(new Date(2026, 10, 30));
 

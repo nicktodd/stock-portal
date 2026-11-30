@@ -1,11 +1,13 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   VERSION,
   computed,
   inject,
   signal,
 } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { BarChart } from './charts/bar-chart';
 import { ChartSeries } from './charts/chart-utils';
 import { LineChart } from './charts/line-chart';
@@ -35,11 +37,53 @@ import { Watchlist } from './watchlist';
 })
 export class App {
   private readonly market = inject(MarketData);
+  private readonly document = inject(DOCUMENT);
+  private readonly colorScheme = this.document.defaultView?.matchMedia?.(
+    '(prefers-color-scheme: dark)',
+  );
+  private readonly systemDark = signal(this.colorScheme?.matches ?? false);
+  private readonly theme = signal<'light' | 'dark' | null>(this.readTheme());
 
   protected readonly ranges = RANGES;
   protected readonly rangeKey = signal<RangeKey>('3M');
   protected readonly selectedTicker = signal('AAPL');
   protected readonly angularVersion = VERSION.full;
+  protected readonly isDark = computed(
+    () => (this.theme() ?? (this.systemDark() ? 'dark' : 'light')) === 'dark',
+  );
+
+  constructor() {
+    const savedTheme = this.theme();
+    if (savedTheme) {
+      this.document.documentElement.setAttribute('data-theme', savedTheme);
+    }
+
+    const onSchemeChange = (event: MediaQueryListEvent) => this.systemDark.set(event.matches);
+    this.colorScheme?.addEventListener('change', onSchemeChange);
+    inject(DestroyRef).onDestroy(() =>
+      this.colorScheme?.removeEventListener('change', onSchemeChange),
+    );
+  }
+
+  protected readonly switchTheme = () => {
+    const theme = this.isDark() ? 'light' : 'dark';
+    this.theme.set(theme);
+    this.document.documentElement.setAttribute('data-theme', theme);
+    try {
+      this.document.defaultView?.localStorage.setItem('theme', theme);
+    } catch {
+      // The switch still works for this page when storage is unavailable.
+    }
+  };
+
+  private readTheme(): 'light' | 'dark' | null {
+    try {
+      const saved = this.document.defaultView?.localStorage.getItem('theme');
+      return saved === 'light' || saved === 'dark' ? saved : null;
+    } catch {
+      return null;
+    }
+  }
 
   protected readonly range = computed(
     () => RANGES.find((range) => range.key === this.rangeKey()) ?? RANGES[2],
