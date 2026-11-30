@@ -11,6 +11,18 @@
     />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <script>
+      // Apply a saved theme before the first paint, so a reload never flashes
+      // the other theme while the app loads. The app reads the same key.
+      try {
+        var savedTheme = localStorage.getItem('theme');
+        if (savedTheme === 'light' || savedTheme === 'dark') {
+          document.documentElement.setAttribute('data-theme', savedTheme);
+        }
+      } catch (error) {
+        // Storage is unavailable: keep following the operating system.
+      }
+    </script>
   </head>
   <body>
     <app-root></app-root>

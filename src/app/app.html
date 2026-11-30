@@ -17,7 +17,6 @@
         class="theme-switch"
         type="button"
         [attr.aria-label]="isDark() ? 'Switch to light theme' : 'Switch to dark theme'"
-        [attr.aria-pressed]="isDark()"
         (click)="switchTheme()"
       >
         {{ isDark() ? 'Light theme' : 'Dark theme' }}

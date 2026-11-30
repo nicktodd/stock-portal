@@ -76,6 +76,7 @@ export class App {
     }
   };
 
+  /** The saved choice, if any. `src/index.html` reads the same key to set the theme before the app starts. */
   private readTheme(): 'light' | 'dark' | null {
     try {
       const saved = this.document.defaultView?.localStorage.getItem('theme');
