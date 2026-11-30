@@ -1,0 +1,59 @@
+# Stock Portal
+
+A small stock price dashboard built with Angular 22, used as a demo for agentic AI development.
+
+**Live site:** https://d2ym5j2ng128io.cloudfront.net
+
+> All prices and volumes are randomly generated. The tickers are real so the demo feels familiar, but nothing here is real market data.
+
+## What it shows
+
+- A tile per stock with its price, change over the chosen range and a trend line
+- A price chart for the selected stock
+- A relative performance chart comparing every stock over the range
+- A volume chart (daily for short ranges, five-day totals for longer ones)
+- A watchlist table with the same figures in rows
+
+The range filter (1W to 1Y) and the selected stock drive everything on the page, and prices tick every two seconds.
+
+## Run it locally
+
+```bash
+npm install
+npm start
+```
+
+Then open http://localhost:4200. Run the unit tests with `npm test`.
+
+## How it is put together
+
+| Path | What it holds |
+| --- | --- |
+| `src/app/market-data.ts` | The simulated data: a seeded year of history plus the live tick |
+| `src/app/stock-view.ts` | Range definitions and the per-range figures the page displays |
+| `src/app/app.ts`, `app.html` | The dashboard page |
+| `src/app/charts/` | Line chart, bar chart and sparkline, drawn as SVG with no chart library |
+| `src/app/stock-tile.ts`, `watchlist.ts`, `delta.ts` | Tiles, table and the up/down change label |
+| `src/styles.css` | Colour tokens (light and dark) and shared chart styles |
+| `infra/stock-portal.yaml` | CloudFormation: private S3 bucket served by CloudFront |
+| `scripts/deploy.sh` | Build, upload and refresh CloudFront |
+
+State is held in Angular signals and the app runs without zone.js.
+
+## Deploy
+
+The site is hosted in a private S3 bucket, served over HTTPS by CloudFront. The bucket is never public; only the CloudFront distribution can read it.
+
+Create the hosting once:
+
+```bash
+aws cloudformation deploy --stack-name stock-portal-demo --template-file infra/stock-portal.yaml --region eu-west-1
+```
+
+Publish the current code:
+
+```bash
+npm run deploy
+```
+
+The script reads the bucket and distribution from the stack outputs, so it needs AWS credentials for the account that owns the stack (set `AWS_PROFILE` if that is not your default).

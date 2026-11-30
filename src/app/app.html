@@ -1,0 +1,125 @@
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="8" />
+        <path d="M7 21l6-6 4 4 8-9" />
+      </svg>
+      <h1>Stock Portal</h1>
+      <span class="pill">Simulated data</span>
+    </div>
+    <div class="live">
+      <span class="live-dot" aria-hidden="true"></span>
+      Live · updated {{ updatedAt() }}
+    </div>
+  </header>
+
+  <main>
+    <div class="filters" role="group" aria-label="Time range">
+      <span class="filters-label">Range</span>
+      <div class="segmented">
+        @for (option of ranges; track option.key) {
+          <button
+            type="button"
+            [class.active]="option.key === rangeKey()"
+            [attr.aria-pressed]="option.key === rangeKey()"
+            [attr.aria-label]="option.label"
+            (click)="rangeKey.set(option.key)"
+          >
+            {{ option.key }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <section class="tiles" aria-label="Watchlist summary">
+      @for (row of rows(); track row.ticker) {
+        <app-stock-tile
+          [row]="row"
+          [selected]="row.ticker === selectedTicker()"
+          [period]="rangeKey()"
+          (pick)="selectedTicker.set(row.ticker)"
+        />
+      }
+    </section>
+
+    @if (selected(); as stock) {
+      <section class="card">
+        <div class="hero">
+          <h2 class="card-title">{{ stock.name }}</h2>
+          <p class="card-sub">{{ stock.ticker }} · {{ stock.sector }}</p>
+          <p class="hero-value">{{ formatPrice(stock.price) }}</p>
+          <p class="hero-changes">
+            <span>
+              <app-delta [ratio]="stock.dayChangeRatio" />
+              <span class="quiet"> today ({{ formatSignedPrice(stock.dayChange) }})</span>
+            </span>
+            <span>
+              <app-delta [ratio]="stock.rangeChangeRatio" />
+              <span class="quiet"> over {{ range().label }}</span>
+            </span>
+          </p>
+        </div>
+        <app-line-chart
+          [dates]="dates()"
+          [series]="priceSeries()"
+          [area]="true"
+          [height]="300"
+          [valueFormat]="formatPrice"
+          [axisFormat]="formatAxisPrice"
+          [label]="stock.ticker + ' closing price over ' + range().label"
+        />
+      </section>
+
+      <div class="pair">
+        <section class="card">
+          <h2 class="card-title">Relative performance</h2>
+          <p class="card-sub">Change in price since {{ rangeStart() }}</p>
+          <app-line-chart
+            [dates]="dates()"
+            [series]="performanceSeries()"
+            [highlight]="stock.ticker"
+            [baseline]="0"
+            [height]="260"
+            [valueFormat]="formatPercent"
+            [axisFormat]="formatAxisPercent"
+            [label]="'Price change of each stock over ' + range().label"
+          />
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">{{ volume().weekly ? 'Weekly volume' : 'Daily volume' }}</h2>
+          <p class="card-sub">
+            {{ stock.ticker }} shares traded{{ volume().weekly ? ', five-day totals' : '' }}
+          </p>
+          <app-bar-chart
+            class="volume-chart"
+            [bars]="volume().bars"
+            [color]="stock.color"
+            seriesName="Shares traded"
+            [height]="260"
+            [valueFormat]="formatCompact"
+            [axisFormat]="formatCompact"
+            [label]="stock.ticker + ' trading volume over ' + range().label"
+          />
+        </section>
+      </div>
+    }
+
+    <section class="card">
+      <h2 class="card-title">Watchlist</h2>
+      <p class="card-sub">Select a stock to chart it above</p>
+      <app-watchlist
+        [rows]="rows()"
+        [selected]="selectedTicker()"
+        [period]="rangeKey()"
+        (pick)="selectedTicker.set($event)"
+      />
+    </section>
+  </main>
+
+  <footer>
+    Demo application. Prices and volumes are randomly generated and are not real market data. Built
+    with Angular {{ angularVersion }}.
+  </footer>
+</div>
