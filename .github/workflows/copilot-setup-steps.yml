@@ -24,4 +24,6 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      # --ignore-scripts stops packages running their own code during install.
+      # The project builds and tests without those scripts.
+      - run: npm ci --ignore-scripts

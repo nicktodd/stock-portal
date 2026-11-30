@@ -4,7 +4,7 @@ Stock Portal is a small stock price dashboard built with Angular 22. It is a dem
 
 ## Build, test and run
 
-Use Node 22 and npm. Install dependencies with `npm ci`.
+Use Node 22 and npm. Install dependencies with `npm ci --ignore-scripts`, the same way the workflows do.
 
 | Task | Command |
 | --- | --- |
