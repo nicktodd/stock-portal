@@ -64,6 +64,8 @@ aws cloudformation deploy --stack-name stock-portal-demo --template-file infra/s
 
 Then store the stack's `DeployRoleArn` output as the `AWS_DEPLOY_ROLE_ARN` secret on the repository.
 
+The role trusts one repository, identified by the `GitHubSubjectPrefix` parameter. To deploy from a fork or a copy, read that repository's prefix with `gh api repos/OWNER/REPO/actions/oidc/customization/sub --jq .sub_claim_prefix` and pass it with `--parameter-overrides GitHubSubjectPrefix=...`.
+
 ### Deploying by hand
 
 ```bash

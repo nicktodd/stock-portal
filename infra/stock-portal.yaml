@@ -5,10 +5,14 @@ Description: >-
   deploy-only role that GitHub Actions uses to publish new builds.
 
 Parameters:
-  GitHubRepository:
+  GitHubSubjectPrefix:
     Type: String
-    Default: nicktodd/stock-portal
-    Description: The owner/name of the GitHub repository allowed to deploy
+    Default: repo:nicktodd@1842391/stock-portal@1477872951
+    Description: >-
+      Start of the OIDC subject GitHub issues for the repository allowed to
+      deploy. Repositories created after 15 July 2026 include the owner and
+      repository IDs. Read it with:
+      gh api repos/OWNER/REPO/actions/oidc/customization/sub --jq .sub_claim_prefix
   DeployBranch:
     Type: String
     Default: main
@@ -111,7 +115,7 @@ Resources:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
                 # Only runs on the deploy branch of this one repository
-                token.actions.githubusercontent.com:sub: !Sub 'repo:${GitHubRepository}:ref:refs/heads/${DeployBranch}'
+                token.actions.githubusercontent.com:sub: !Sub '${GitHubSubjectPrefix}:ref:refs/heads/${DeployBranch}'
       Policies:
         - PolicyName: publish-site
           PolicyDocument:
