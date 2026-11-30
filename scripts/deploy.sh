@@ -50,3 +50,7 @@ aws cloudfront wait invalidation-completed \
   --id "$INVALIDATION_ID"
 
 echo "Live at $SITE_URL"
+# On GitHub Actions, show the address on the run's summary page too.
+if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+  echo "Deployed to $SITE_URL" >> "$GITHUB_STEP_SUMMARY"
+fi
